@@ -2,7 +2,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { api } from './api';
 import { colorKey } from './colors';
-import { toastError } from './session.svelte';
+import { toast, toastError } from './session.svelte';
 import {
   HEADER_H,
   facingSides,
@@ -13,7 +13,8 @@ import {
   type Pt,
   type Rect,
 } from './geometry';
-import type { Connector, HarnessFull, Issue, Node, Pin, Severity, Wire } from './types';
+import { placeNodes } from './nodeJson';
+import type { Connector, HarnessFull, Issue, Node, NodeJson, Pin, Severity, Wire } from './types';
 
 export type Selection = { kind: 'node' | 'connector' | 'wire'; id: string } | null;
 
@@ -52,6 +53,10 @@ class EditorState {
   loadError = $state<string | null>(null);
 
   selection = $state<Selection>(null);
+  /** Extra node multi-selection (Ctrl/Shift-click, Shift-drag box). See selectedNodeIds. */
+  multi = new SvelteSet<string>();
+  /** Last pointer position over the canvas (world coords), for paste. */
+  mouseWorld: Pt | null = null;
   hoverPin = $state<string | null>(null);
   hoverWire = $state<string | null>(null);
   hoverBundle = $state<string | null>(null);
@@ -92,6 +97,14 @@ class EditorState {
   issues = $derived(this.full?.issues ?? []);
 
   nodeById = $derived(new Map(this.nodes.map((n) => [n.id, n])));
+
+  /** Selected node ids: the multi-selection plus the inspector's node selection. */
+  selectedNodeIds = $derived.by(() => {
+    const s = new Set<string>();
+    for (const id of this.multi) if (this.nodeById.has(id)) s.add(id);
+    if (this.selection?.kind === 'node' && this.nodeById.has(this.selection.id)) s.add(this.selection.id);
+    return s;
+  });
   openNode = $derived(this.nodes.find((n) => n.is_open) ?? null);
 
   pinIndex = $derived.by(() => {
@@ -317,6 +330,65 @@ class EditorState {
     return { active: pins.size > 0 || wires.size > 0, pins, wires };
   });
 
+  // ---------- selection ----------
+  /** Replace the whole selection (clears the node multi-selection). */
+  selectOnly(sel: Selection) {
+    this.multi.clear();
+    this.selection = sel;
+  }
+
+  /** Ctrl/Shift-click: add or remove a node from the multi-selection. */
+  toggleNodeSelected(id: string) {
+    if (this.selection?.kind === 'node') this.multi.add(this.selection.id);
+    if (this.multi.has(id)) {
+      this.multi.delete(id);
+      const next = [...this.multi][0];
+      this.selection = next ? { kind: 'node', id: next } : null;
+    } else {
+      this.multi.add(id);
+      this.selection = { kind: 'node', id };
+    }
+  }
+
+  setNodeSelection(ids: string[]) {
+    this.multi.clear();
+    for (const id of ids) this.multi.add(id);
+    this.selection = ids.length ? { kind: 'node', id: ids[0] } : null;
+  }
+
+  /** Nodes to copy: the selected nodes, or the node of the selected connector. */
+  nodesForCopy(): Node[] {
+    const ids = new Set(this.selectedNodeIds);
+    if (!ids.size && this.selection?.kind === 'connector') {
+      const r = this.connIndex.get(this.selection.id);
+      if (r) ids.add(r.node.id);
+    }
+    return this.nodes.filter((n) => ids.has(n.id) && !n.is_open);
+  }
+
+  /**
+   * Add nodes (connectors + pins, no wires) at `at`, then select them.
+   * Throws on API errors so callers can show them where they like.
+   */
+  async importNodesAt(nodes: NodeJson[], at: Pt): Promise<Node[]> {
+    const id = this.harnessId;
+    if (!id) return [];
+    const placed = placeNodes(nodes, at);
+    let out: Node[];
+    try {
+      out = await api.importNodes(id, { nodes: placed });
+    } finally {
+      await this.reload().catch(() => {});
+    }
+    this.setNodeSelection(out.map((n) => n.id));
+    for (const n of out) this.hidden.delete(n.id);
+    const renamed = out.filter((n, i) => placed[i] && n.name !== placed[i].name).map((n) => n.name);
+    toast(
+      `Added ${out.length} node${out.length === 1 ? '' : 's'}` + (renamed.length ? ` (name taken, renamed: ${renamed.join(', ')})` : ''),
+    );
+    return out;
+  }
+
   // ---------- helpers ----------
   isCollapsed(n: Node): boolean {
     if (n.is_open) return false;
@@ -354,6 +426,8 @@ class EditorState {
     this.full = null;
     this.loadError = null;
     this.selection = null;
+    this.multi.clear();
+    this.mouseWorld = null;
     this.hoverPin = this.hoverWire = this.hoverBundle = null;
     this.hidden.clear();
     this.collapsed.clear();
@@ -489,10 +563,10 @@ class EditorState {
       }
     }
     this.revealPins([...pins]);
-    if (issue.wire_ids.length) this.selection = { kind: 'wire', id: issue.wire_ids[0] };
+    if (issue.wire_ids.length) this.selectOnly({ kind: 'wire', id: issue.wire_ids[0] });
     else if (issue.pin_ids.length) {
       const r = this.pinIndex.get(issue.pin_ids[0]);
-      if (r) this.selection = { kind: 'connector', id: r.conn.id };
+      if (r) this.selectOnly({ kind: 'connector', id: r.conn.id });
     }
     const pts = [...pins].map((p) => this.pinPoint(p)).filter((p): p is Pt => !!p);
     this.centerOn(pts);
@@ -503,7 +577,7 @@ class EditorState {
     const w = this.wireById.get(wireId);
     if (!w) return;
     this.tab = 'canvas';
-    this.selection = { kind: 'wire', id: wireId };
+    this.selectOnly({ kind: 'wire', id: wireId });
     this.disabledColors.delete(colorKey(w.color));
     this.revealPins([w.from_pin, w.to_pin]);
     const pts = [w.from_pin, w.to_pin].map((p) => this.pinPoint(p)).filter((p): p is Pt => !!p);

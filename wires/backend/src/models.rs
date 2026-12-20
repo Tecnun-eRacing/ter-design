@@ -32,6 +32,8 @@ pub struct NodeRow {
     pub y: f64,
     pub color: Option<String>,
     pub is_open: bool,
+    /// Pass-through (inline wire-to-wire) node: each pin expects 2 wires.
+    pub is_through: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
@@ -96,6 +98,7 @@ pub enum IssueKind {
     SelfWire,
     DuplicateWire,
     SameConnectorWire,
+    ThroughPinOneSide,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -181,6 +184,14 @@ pub struct PatchNode {
     pub x: Option<f64>,
     pub y: Option<f64>,
     pub color: Option<String>,
+    pub is_through: Option<bool>,
+}
+
+/// POST /api/harnesses/{id}/nodes/import  (copy/paste and JSON node import)
+/// Nodes use the export format; names that clash get a " (2)", " (3)", ... suffix.
+#[derive(Debug, Deserialize)]
+pub struct ImportNodes {
+    pub nodes: Vec<ExportNode>,
 }
 
 /// POST /api/nodes/{id}/connectors  (pins 1..=pin_count are created, labels optional)
@@ -255,17 +266,24 @@ pub struct ExportNode {
     pub name: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default)]
     pub x: f64,
+    #[serde(default)]
     pub y: f64,
+    #[serde(default)]
     pub color: Option<String>,
     #[serde(default)]
     pub is_open: bool,
+    #[serde(default)]
+    pub is_through: bool,
+    #[serde(default)]
     pub connectors: Vec<ExportConnector>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExportConnector {
     pub name: String,
+    #[serde(default)]
     pub part_number: Option<String>,
     pub pin_count: i32,
     #[serde(default)]

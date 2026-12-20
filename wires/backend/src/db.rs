@@ -52,8 +52,8 @@ pub async fn insert_harness(conn: &mut PgConnection, name: &str, description: &s
 
 pub async fn insert_node(conn: &mut PgConnection, n: &NodeRow) -> ApiResult<()> {
     sqlx::query(
-        "INSERT INTO node (id, harness_id, name, description, x, y, color, is_open) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO node (id, harness_id, name, description, x, y, color, is_open, is_through) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(n.id)
     .bind(n.harness_id)
@@ -63,6 +63,7 @@ pub async fn insert_node(conn: &mut PgConnection, n: &NodeRow) -> ApiResult<()> 
     .bind(n.y)
     .bind(&n.color)
     .bind(n.is_open)
+    .bind(n.is_through)
     .execute(&mut *conn)
     .await?;
     Ok(())
@@ -128,6 +129,7 @@ pub fn open_node(harness_id: Uuid, x: f64, y: f64) -> Node {
             y,
             color: None,
             is_open: true,
+            is_through: false,
         },
         connectors: vec![Connector {
             row: ConnectorRow {

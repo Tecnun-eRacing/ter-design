@@ -38,6 +38,8 @@ export interface Node {
   y: number;
   color: string | null;
   is_open: boolean;
+  /** pass-through (inline wire-to-wire) node: each pin expects 2 wires */
+  is_through: boolean;
   connectors: Connector[];
 }
 
@@ -59,7 +61,8 @@ export type IssueKind =
   | 'unconnected_pin'
   | 'self_wire'
   | 'duplicate_wire'
-  | 'same_connector_wire';
+  | 'same_connector_wire'
+  | 'through_pin_one_side';
 
 export interface Issue {
   severity: Severity;
@@ -84,7 +87,27 @@ export interface PatchHarness { name?: string; description?: string }
 export interface RevisionResp { revision: number }
 
 export interface CreateNode { name: string; description?: string; x?: number; y?: number; color?: string | null }
-export interface PatchNode { name?: string; description?: string; x?: number; y?: number; color?: string }
+export interface PatchNode { name?: string; description?: string; x?: number; y?: number; color?: string; is_through?: boolean }
+
+/** Node in the ID-free export format: used by node import, copy/paste and the AI prompt. */
+export interface NodeJson {
+  name: string;
+  description?: string;
+  color?: string | null;
+  is_through?: boolean;
+  x?: number;
+  y?: number;
+  connectors: ConnectorJson[];
+}
+export interface ConnectorJson {
+  name: string;
+  part_number?: string | null;
+  pin_count: number;
+  sort_order?: number;
+  /** pin number (as string key) -> label; only labelled pins */
+  pin_labels?: Record<string, string>;
+}
+export interface ImportNodes { nodes: NodeJson[] }
 
 export interface CreateConnector {
   name: string;

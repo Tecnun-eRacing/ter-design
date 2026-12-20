@@ -11,6 +11,7 @@
     self_wire: 'Self wire',
     duplicate_wire: 'Duplicate',
     same_connector_wire: 'Same connector',
+    through_pin_one_side: 'Pass-through one side',
   };
 
   const list = $derived(

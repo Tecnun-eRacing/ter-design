@@ -13,6 +13,7 @@ struct PinInfo {
     connector_display: String,
     connector_id: Uuid,
     is_open: bool,
+    is_through: bool,
 }
 
 fn pin_index(nodes: &[Node]) -> HashMap<Uuid, PinInfo> {
@@ -31,6 +32,7 @@ fn pin_index(nodes: &[Node]) -> HashMap<Uuid, PinInfo> {
                         connector_display: format!("{}.{}", n.row.name, c.row.name),
                         connector_id: c.row.id,
                         is_open: n.row.is_open,
+                        is_through: n.row.is_through,
                     },
                 );
             }
@@ -72,15 +74,25 @@ pub fn check(nodes: &[Node], wires: &[Wire]) -> Vec<Issue> {
                 pin_ids: vec![*pid],
                 wire_ids: vec![],
             });
-        } else if ws.len() > 1 && ws.iter().any(|w| !w.multiwire) {
+        } else if info.is_through && ws.len() == 1 {
+            // (6) pass-through pin wired on one side only
+            issues.push(Issue {
+                severity: Severity::Warning,
+                kind: IssueKind::ThroughPinOneSide,
+                message: format!("{} is a pass-through pin but only one side is wired", info.display),
+                pin_ids: vec![*pid],
+                wire_ids: ws.iter().map(|w| w.id).collect(),
+            });
+        } else if ws.len() > if info.is_through { 2 } else { 1 } && ws.iter().any(|w| !w.multiwire) {
             // (1) several wires on one pin, not all flagged multiwire
             issues.push(Issue {
                 severity: Severity::Warning,
                 kind: IssueKind::MultipleWiresOnPin,
                 message: format!(
-                    "{} has {} wires (mark them as multiwire if intended)",
+                    "{} has {} wires{} (mark them as multiwire if intended)",
                     info.display,
-                    ws.len()
+                    ws.len(),
+                    if info.is_through { ", a pass-through pin expects 2" } else { "" }
                 ),
                 pin_ids: vec![*pid],
                 wire_ids: ws.iter().map(|w| w.id).collect(),
@@ -200,6 +212,7 @@ mod tests {
                     y: 0.0,
                     color: None,
                     is_open,
+                    is_through: false,
                 },
                 connectors,
             });
@@ -318,6 +331,40 @@ mod tests {
         assert_eq!(u.len(), 1);
         assert!(kinds(&issues, IssueKind::MultipleWiresOnPin).is_empty());
         assert!(kinds(&issues, IssueKind::SameConnectorWire).is_empty());
+    }
+
+    #[test]
+    fn through_pin_expects_two_wires() {
+        let mut b = B::new();
+        b.node("A", false, &[("J1", 3)]);
+        b.node("T", false, &[("X1", 4)]);
+        b.node("C", false, &[("J1", 3)]);
+        b.nodes[2].row.is_through = true;
+        let t = |n| b.pin("T", "X1", n);
+        let w = vec![
+            // pin 1: two wires, one per side -> fine
+            b.wire(b.pin("A", "J1", 1), t(1), false),
+            b.wire(t(1), b.pin("C", "J1", 1), false),
+            // pin 2: one side only
+            b.wire(b.pin("A", "J1", 2), t(2), false),
+            // pin 3: three wires
+            b.wire(b.pin("A", "J1", 3), t(3), false),
+            b.wire(t(3), b.pin("C", "J1", 2), false),
+            b.wire(t(3), b.pin("C", "J1", 3), false),
+        ];
+        let issues = check(&b.nodes, &w);
+        let one = kinds(&issues, IssueKind::ThroughPinOneSide);
+        assert_eq!(one.len(), 1, "{issues:?}");
+        assert_eq!(one[0].pin_ids, vec![t(2)]);
+        assert!(one[0].message.starts_with("T.X1.2 is a pass-through pin"), "{}", one[0].message);
+        let multi = kinds(&issues, IssueKind::MultipleWiresOnPin);
+        assert_eq!(multi.len(), 1, "{issues:?}");
+        assert_eq!(multi[0].pin_ids, vec![t(3)]);
+        // pin 4 unconnected
+        let u = kinds(&issues, IssueKind::UnconnectedPin);
+        assert_eq!(u.len(), 1);
+        assert_eq!(u[0].pin_ids, vec![t(4)]);
+        assert_eq!(issues.len(), 3, "{issues:?}");
     }
 
     #[test]

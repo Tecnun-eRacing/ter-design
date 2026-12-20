@@ -34,6 +34,7 @@ pub fn api(cfg: &mut web::ServiceConfig) {
             .route("/harnesses/{id}/export", web::get().to(harness::export))
             .route("/harnesses/{id}/wires.csv", web::get().to(harness::wires_csv))
             .route("/harnesses/{id}/nodes", web::post().to(node::create))
+            .route("/harnesses/{id}/nodes/import", web::post().to(node::import))
             .route("/nodes/{id}", web::patch().to(node::patch))
             .route("/nodes/{id}", web::delete().to(node::delete))
             .route("/nodes/{id}/connectors", web::post().to(connector::create))

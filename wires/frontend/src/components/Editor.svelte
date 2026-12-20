@@ -3,6 +3,8 @@
   import { api } from '../lib/api';
   import { session } from '../lib/session.svelte';
   import { ed } from '../lib/store.svelte';
+  import { looksLikeJson, nodesToClipboard, parseNodeJson } from '../lib/nodeJson';
+  import { toast, toastError } from '../lib/session.svelte';
   import Canvas from './Canvas.svelte';
   import Sidebar from './Sidebar.svelte';
   import Inspector from './Inspector.svelte';
@@ -19,20 +21,55 @@
       .catch(() => {})
       .finally(() => (loaded = true));
     const t = setInterval(() => ed.poll(), 5000);
+    const inField = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null;
+      const tag = el?.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el?.isContentEditable;
+    };
+    // Ctrl+C / Ctrl+V of nodes. Uses the copy/paste events, so no clipboard permission is needed.
+    const onCopy = (e: ClipboardEvent) => {
+      if (inField(e.target) || document.querySelector('[role="dialog"]')) return;
+      if (window.getSelection()?.toString()) return; // normal text copy
+      const nodes = ed.nodesForCopy();
+      if (!nodes.length || !e.clipboardData) return;
+      e.clipboardData.setData('text/plain', nodesToClipboard(nodes));
+      e.preventDefault();
+      toast(`Copied ${nodes.length} node${nodes.length === 1 ? '' : 's'}`);
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      if (inField(e.target) || document.querySelector('[role="dialog"]') || ed.tab !== 'canvas') return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (!looksLikeJson(text)) return;
+      e.preventDefault();
+      if (session.role !== 'edit') {
+        toast('Read-only access: pasting nodes needs the edit password', 'error');
+        return;
+      }
+      const r = parseNodeJson(text);
+      if (!r.ok) {
+        toast(`Paste: ${r.error}`, 'error');
+        return;
+      }
+      const at = ed.mouseWorld ?? ed.viewCenter();
+      ed.importNodesAt(r.nodes, at).catch(toastError);
+    };
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (inField(e.target)) return;
       if (e.key === 'Escape') {
-        ed.selection = null;
+        ed.selectOnly(null);
         ed.draft = null;
       } else if (e.key === 'f') {
         ed.fit();
       }
     };
     window.addEventListener('keydown', onKey);
+    document.addEventListener('copy', onCopy);
+    document.addEventListener('paste', onPaste);
     return () => {
       clearInterval(t);
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener('copy', onCopy);
+      document.removeEventListener('paste', onPaste);
     };
   });
 

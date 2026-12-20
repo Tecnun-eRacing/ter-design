@@ -7,10 +7,10 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::db;
-use crate::error::{ApiError, ApiResult, MAX_PINS, clean_name, opt_text};
+use crate::error::{ApiError, ApiResult, MAX_NAME_LEN, MAX_PINS, clean_name, opt_text};
 use crate::models::{
-    Connector, ConnectorRow, ExportConnector, ExportHarness, ExportNode, ExportWire, Harness, Node, NodeRow,
-    Pin, Wire,
+    Connector, ConnectorRow, ExportConnector, ExportHarness, ExportNode, ExportWire, Harness, ImportNodes, Node,
+    NodeRow, Pin, Wire,
 };
 
 pub const FORMAT: &str = "wires-harness/v1";
@@ -43,6 +43,7 @@ pub fn build_export(h: &Harness, nodes: &[Node], wires: &[Wire]) -> ExportHarnes
             y: n.row.y,
             color: n.row.color.clone(),
             is_open: n.row.is_open,
+            is_through: n.row.is_through,
             connectors: n
                 .connectors
                 .iter()
@@ -169,75 +170,14 @@ pub fn plan_import(e: &ExportHarness, harness_id: Uuid) -> ApiResult<ImportPlan>
             nodes.push(n);
             continue;
         }
-        let nname = match clean_name(&en.name, "node") {
-            Ok(n) => n,
-            Err(err) => {
-                errs.push(err.msg);
-                continue;
-            }
+        let Some(node) = plan_node(en, harness_id, &mut errs) else {
+            continue;
         };
-        if !seen_nodes.insert(nname.clone()) {
-            errs.push(format!("duplicate node name \"{nname}\""));
+        if !seen_nodes.insert(node.row.name.clone()) {
+            errs.push(format!("duplicate node name \"{}\"", node.row.name));
             continue;
         }
-        let nid = Uuid::new_v4();
-        let mut seen_conns = HashSet::new();
-        let mut connectors = Vec::new();
-        for ec in &en.connectors {
-            let cname = match clean_name(&ec.name, "connector") {
-                Ok(c) => c,
-                Err(err) => {
-                    errs.push(format!("node {nname}: {}", err.msg));
-                    continue;
-                }
-            };
-            if !seen_conns.insert(cname.clone()) {
-                errs.push(format!("node {nname}: duplicate connector name \"{cname}\""));
-                continue;
-            }
-            if !(1..=MAX_PINS).contains(&ec.pin_count) {
-                errs.push(format!("{nname}.{cname}: pin_count must be between 1 and {MAX_PINS}"));
-                continue;
-            }
-            for k in ec.pin_labels.keys() {
-                if *k < 1 || *k > ec.pin_count {
-                    errs.push(format!("{nname}.{cname}: label for pin {k} but pin_count is {}", ec.pin_count));
-                }
-            }
-            let cid = Uuid::new_v4();
-            let pins = (1..=ec.pin_count)
-                .map(|num| Pin {
-                    id: Uuid::new_v4(),
-                    connector_id: cid,
-                    number: num,
-                    label: opt_text(ec.pin_labels.get(&num).cloned()),
-                })
-                .collect();
-            connectors.push(Connector {
-                row: ConnectorRow {
-                    id: cid,
-                    node_id: nid,
-                    name: cname,
-                    part_number: opt_text(ec.part_number.clone()),
-                    pin_count: ec.pin_count,
-                    sort_order: ec.sort_order,
-                },
-                pins,
-            });
-        }
-        nodes.push(Node {
-            row: NodeRow {
-                id: nid,
-                harness_id,
-                name: nname,
-                description: en.description.trim().to_string(),
-                x: finite(en.x),
-                y: finite(en.y),
-                color: opt_text(en.color.clone()),
-                is_open: false,
-            },
-            connectors,
-        });
+        nodes.push(node);
     }
     if !has_open {
         if seen_nodes.contains(db::OPEN_NAME) {
@@ -302,15 +242,152 @@ pub fn plan_import(e: &ExportHarness, harness_id: Uuid) -> ApiResult<ImportPlan>
     }
 
     if !errs.is_empty() {
-        const MAX: usize = 30;
-        let more = errs.len().saturating_sub(MAX);
-        let mut msg = format!("import failed: {}", errs.into_iter().take(MAX).collect::<Vec<_>>().join("; "));
-        if more > 0 {
-            msg.push_str(&format!("; ... and {more} more"));
-        }
-        return Err(ApiError::bad_request(msg));
+        return Err(join_errors("import failed", errs));
     }
     Ok(ImportPlan { name, description: e.description.trim().to_string(), nodes, wires })
+}
+
+/// Validate one (non-OPEN) node of the export format and turn it into rows
+/// with fresh ids. Problems are appended to `errs`; returns None if the node
+/// itself is unusable. Connector problems drop only that connector.
+pub fn plan_node(en: &ExportNode, harness_id: Uuid, errs: &mut Vec<String>) -> Option<Node> {
+    let nname = match clean_name(&en.name, "node") {
+        Ok(n) => n,
+        Err(err) => {
+            errs.push(err.msg);
+            return None;
+        }
+    };
+    let nid = Uuid::new_v4();
+    let mut seen_conns = HashSet::new();
+    let mut connectors = Vec::new();
+    for ec in &en.connectors {
+        let cname = match clean_name(&ec.name, "connector") {
+            Ok(c) => c,
+            Err(err) => {
+                errs.push(format!("node {nname}: {}", err.msg));
+                continue;
+            }
+        };
+        if !seen_conns.insert(cname.clone()) {
+            errs.push(format!("node {nname}: duplicate connector name \"{cname}\""));
+            continue;
+        }
+        if !(1..=MAX_PINS).contains(&ec.pin_count) {
+            errs.push(format!("{nname}.{cname}: pin_count must be between 1 and {MAX_PINS}"));
+            continue;
+        }
+        for k in ec.pin_labels.keys() {
+            if *k < 1 || *k > ec.pin_count {
+                errs.push(format!("{nname}.{cname}: label for pin {k} but pin_count is {}", ec.pin_count));
+            }
+        }
+        let cid = Uuid::new_v4();
+        let pins = (1..=ec.pin_count)
+            .map(|num| Pin {
+                id: Uuid::new_v4(),
+                connector_id: cid,
+                number: num,
+                label: opt_text(ec.pin_labels.get(&num).cloned()),
+            })
+            .collect();
+        connectors.push(Connector {
+            row: ConnectorRow {
+                id: cid,
+                node_id: nid,
+                name: cname,
+                part_number: opt_text(ec.part_number.clone()),
+                pin_count: ec.pin_count,
+                sort_order: ec.sort_order,
+            },
+            pins,
+        });
+    }
+    Some(Node {
+        row: NodeRow {
+            id: nid,
+            harness_id,
+            name: nname,
+            description: en.description.trim().to_string(),
+            x: finite(en.x),
+            y: finite(en.y),
+            color: opt_text(en.color.clone()),
+            is_open: false,
+            is_through: en.is_through,
+        },
+        connectors,
+    })
+}
+
+/// Pick a free node name: `name`, else `name (2)`, `name (3)`, ... (kept within MAX_NAME_LEN).
+pub fn unique_name(name: &str, taken: &HashSet<String>) -> String {
+    if !taken.contains(name) {
+        return name.to_string();
+    }
+    for i in 2.. {
+        let suffix = format!(" ({i})");
+        let base: String = name.chars().take(MAX_NAME_LEN.saturating_sub(suffix.chars().count())).collect();
+        let cand = format!("{}{suffix}", base.trim_end());
+        if !taken.contains(&cand) {
+            return cand;
+        }
+    }
+    unreachable!()
+}
+
+fn join_errors(prefix: &str, errs: Vec<String>) -> ApiError {
+    const MAX: usize = 30;
+    let more = errs.len().saturating_sub(MAX);
+    let mut msg = format!("{prefix}: {}", errs.into_iter().take(MAX).collect::<Vec<_>>().join("; "));
+    if more > 0 {
+        msg.push_str(&format!("; ... and {more} more"));
+    }
+    ApiError::bad_request(msg)
+}
+
+/// Validate nodes to add to an existing harness whose node names are `existing`.
+/// Clashing names get a numeric suffix. All-or-nothing: any error rejects the batch.
+pub fn plan_import_nodes(req: &ImportNodes, harness_id: Uuid, existing: &HashSet<String>) -> ApiResult<Vec<Node>> {
+    let mut errs = Vec::new();
+    if req.nodes.is_empty() {
+        errs.push("no nodes given".to_string());
+    }
+    let mut taken = existing.clone();
+    taken.insert(db::OPEN_NAME.to_string());
+    let mut out = Vec::new();
+    for (i, en) in req.nodes.iter().enumerate() {
+        if en.is_open {
+            errs.push(format!("node #{}: the OPEN node cannot be imported", i + 1));
+            continue;
+        }
+        if let Some(mut n) = plan_node(en, harness_id, &mut errs) {
+            n.row.name = unique_name(&n.row.name, &taken);
+            taken.insert(n.row.name.clone());
+            out.push(n);
+        }
+    }
+    if !errs.is_empty() {
+        return Err(join_errors("node import failed", errs));
+    }
+    Ok(out)
+}
+
+/// Insert nodes into an existing harness. Call inside a transaction.
+pub async fn import_nodes(conn: &mut PgConnection, harness_id: Uuid, req: &ImportNodes) -> ApiResult<Vec<Node>> {
+    db::lock_harness(conn, harness_id).await?;
+    let existing: HashSet<String> = sqlx::query_as::<_, (String,)>("SELECT name FROM node WHERE harness_id = $1")
+        .bind(harness_id)
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .map(|r| r.0)
+        .collect();
+    let plan = plan_import_nodes(req, harness_id, &existing)?;
+    for n in &plan {
+        db::insert_node_tree(conn, n).await?;
+    }
+    db::bump(conn, harness_id).await?;
+    Ok(plan)
 }
 
 fn finite(v: f64) -> f64 {
@@ -433,6 +510,7 @@ mod tests {
                     y: 20.0,
                     color: Some("red".into()),
                     is_open: false,
+                    is_through: false,
                     connectors: vec![ExportConnector {
                         name: "J1".into(),
                         part_number: None,
@@ -448,6 +526,7 @@ mod tests {
                     y: 0.0,
                     color: None,
                     is_open: false,
+                    is_through: false,
                     connectors: vec![ExportConnector {
                         name: "J2".into(),
                         part_number: Some("PN-1".into()),
@@ -503,6 +582,52 @@ mod tests {
         let csv = build_csv(&p.nodes, &p.wires);
         assert!(csv.contains("\"a, \"\"b\"\"\""), "{csv}");
         assert_eq!(csv.lines().count(), 3);
+    }
+
+    #[test]
+    fn import_nodes_renames_clashes_and_keeps_through() {
+        let mut n = sample().nodes[0].clone();
+        n.is_through = true;
+        let req = ImportNodes { nodes: vec![n.clone(), n.clone()] };
+        let existing: HashSet<String> = ["BMS".to_string()].into();
+        let out = plan_import_nodes(&req, Uuid::new_v4(), &existing).unwrap();
+        let names: Vec<_> = out.iter().map(|n| n.row.name.as_str()).collect();
+        assert_eq!(names, ["BMS (2)", "BMS (3)"]);
+        assert!(out[0].row.is_through);
+        assert_eq!(out[0].connectors[0].pins.len(), 3);
+        assert_eq!(out[0].connectors[0].pins[0].label.as_deref(), Some("CAN_H"));
+    }
+
+    #[test]
+    fn import_nodes_rejects_bad_input() {
+        let mut n = sample().nodes[0].clone();
+        n.connectors[0].pin_count = 0;
+        let mut open = n.clone();
+        open.is_open = true;
+        let req = ImportNodes { nodes: vec![n, open] };
+        let err = plan_import_nodes(&req, Uuid::new_v4(), &HashSet::new()).unwrap_err();
+        assert!(err.msg.contains("pin_count"), "{}", err.msg);
+        assert!(err.msg.contains("OPEN node cannot be imported"), "{}", err.msg);
+        assert!(plan_import_nodes(&ImportNodes { nodes: vec![] }, Uuid::new_v4(), &HashSet::new()).is_err());
+    }
+
+    #[test]
+    fn node_json_minimal_and_old_exports_parse() {
+        // Minimal AI-style node: no x/y/color/description/is_through/part_number/sort_order.
+        let req: ImportNodes = serde_json::from_str(
+            r#"{"nodes":[{"name":"ECU","connectors":[{"name":"J1","pin_count":2,"pin_labels":{"1":"GND"}}]}]}"#,
+        )
+        .unwrap();
+        let out = plan_import_nodes(&req, Uuid::new_v4(), &HashSet::new()).unwrap();
+        assert!(!out[0].row.is_through);
+        assert_eq!(out[0].connectors[0].pins[0].label.as_deref(), Some("GND"));
+    }
+
+    #[test]
+    fn unique_name_suffixes() {
+        let taken: HashSet<String> = ["A".into(), "A (2)".into()].into();
+        assert_eq!(unique_name("B", &taken), "B");
+        assert_eq!(unique_name("A", &taken), "A (3)");
     }
 
     #[test]

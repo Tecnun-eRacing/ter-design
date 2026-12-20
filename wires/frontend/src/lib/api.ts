@@ -7,6 +7,7 @@ import type {
   CreateWire,
   Harness,
   HarnessFull,
+  ImportNodes,
   MeResp,
   Node,
   PatchConnector,
@@ -96,6 +97,7 @@ export const api = {
   createNode: (harnessId: Uuid, b: CreateNode) => request<Node>('POST', `/api/harnesses/${enc(harnessId)}/nodes`, b),
   patchNode: (id: Uuid, b: PatchNode) => request<Node>('PATCH', `/api/nodes/${enc(id)}`, b),
   deleteNode: (id: Uuid) => request<unknown>('DELETE', `/api/nodes/${enc(id)}`),
+  importNodes: (harnessId: Uuid, b: ImportNodes) => request<Node[]>('POST', `/api/harnesses/${enc(harnessId)}/nodes/import`, b),
 
   // connectors / pins
   createConnector: (nodeId: Uuid, b: CreateConnector) => request<Connector>('POST', `/api/nodes/${enc(nodeId)}/connectors`, b),

@@ -22,7 +22,7 @@
   const h = $derived(layout.h);
   const headerFill = $derived(node.is_open ? '#1b2029' : node.color && node.color.trim() ? node.color : '#2a3242');
   const headerText = $derived(node.is_open ? '#a7b0bf' : node.color && node.color.trim() ? contrastText(node.color) : '#e6ebf2');
-  const selected = $derived(ed.selection?.kind === 'node' && ed.selection.id === node.id);
+  const selected = $derived(ed.selectedNodeIds.has(node.id));
   const faded = $derived(ed.searchMatch.active && !ed.searchMatch.nodes.has(node.id));
   const matched = $derived(ed.searchMatch.active && ed.searchMatch.nodes.has(node.id));
   const pinCount = $derived(node.connectors.reduce((s, c) => s + c.pins.length, 0));
@@ -52,12 +52,12 @@
 
   function selectConnector(e: PointerEvent, id: string) {
     e.stopPropagation();
-    ed.selection = { kind: 'connector', id };
+    ed.selectOnly({ kind: 'connector', id });
   }
 </script>
 
 <g
-  class={['node', { selected, faded, matched, open: node.is_open, collapsed: layout.collapsed }]}
+  class={['node', { selected, faded, matched, open: node.is_open, through: node.is_through, collapsed: layout.collapsed }]}
   transform="translate({node.x},{node.y})"
 >
   <rect class="shadow" x={2} y={4} width={w} height={h} rx={8} />
@@ -67,14 +67,16 @@
   <g class={['header', { draggable: editable }]} onpointerdown={onheaderdown}>
     <path d={headerPath} fill={headerFill} />
     <text x={10} y={HEADER_H / 2 + 4.5} style:fill={headerText} class="hname">
-      {truncate(node.name, layout.collapsed ? 18 : node.is_open ? 10 : 26)}
+      {truncate(node.name, layout.collapsed ? 18 : node.is_open ? 10 : node.is_through ? 20 : 26)}
     </text>
     {#if layout.collapsed}
-      <text x={w - 10} y={HEADER_H / 2 + 4} style:fill={headerText} class="hmeta" text-anchor="end">{pinCount}p</text>
+      <text x={w - 10} y={HEADER_H / 2 + 4} style:fill={headerText} class="hmeta" text-anchor="end">{node.is_through ? '⇄ ' : ''}{pinCount}p</text>
+    {:else if node.is_through}
+      <text x={w - 10} y={HEADER_H / 2 + 4} style:fill={headerText} class="hmeta" text-anchor="end">⇄ thru</text>
     {:else if !node.is_open && node.connectors.length === 0}
       <text x={w / 2} y={HEADER_H + 16} class="empty" text-anchor="middle">no connectors</text>
     {/if}
-    <title>{node.name}{node.description ? '\n' + node.description : ''}</title>
+    <title>{node.name}{node.is_through ? '\nPass-through: each pin expects 2 wires (one per side)' : ''}{node.description ? '\n' + node.description : ''}</title>
   </g>
 
   {#if !layout.collapsed}
@@ -165,6 +167,11 @@
     fill: #181d25;
     stroke: #343c4a;
     stroke-width: 1.2;
+  }
+  .through .body {
+    stroke: #4fb6a8;
+    stroke-width: 1.6;
+    stroke-dasharray: 7 3;
   }
   .selected .body {
     stroke: var(--accent);

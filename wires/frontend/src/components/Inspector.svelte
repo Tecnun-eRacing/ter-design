@@ -3,12 +3,24 @@
   import { SOLID_PRESETS, STRIPE_PRESETS, swatchBackground } from '../lib/colors';
   import { session } from '../lib/session.svelte';
   import { ed } from '../lib/store.svelte';
+  import { copyNodes, duplicateNodes } from '../lib/clipboard';
 
   const editable = $derived(session.role === 'edit');
   const sel = $derived(ed.selection);
   const node = $derived(sel?.kind === 'node' ? (ed.nodeById.get(sel.id) ?? null) : null);
   const connRef = $derived(sel?.kind === 'connector' ? (ed.connIndex.get(sel.id) ?? null) : null);
   const wire = $derived(sel?.kind === 'wire' ? (ed.wireById.get(sel.id) ?? null) : null);
+  const multiNodes = $derived(ed.nodes.filter((n) => ed.selectedNodeIds.has(n.id)));
+
+  async function deleteNodes(nodes: typeof multiNodes) {
+    const real = nodes.filter((n) => !n.is_open);
+    if (!real.length) return;
+    if (!confirm(`Delete ${real.length} nodes with all their connectors and wires?\n\n${real.map((n) => n.name).join(', ')}`)) return;
+    await ed.act(async () => {
+      for (const n of real) await api.deleteNode(n.id);
+    });
+    ed.selectOnly(null);
+  }
 
   const NODE_COLORS = ['#2a3242', '#3b4a6b', '#2f5d50', '#5b3b6b', '#6b4a2f', '#6b2f3a', '#2f5a6b', '#5a5a2f'];
 
@@ -73,18 +85,18 @@
   async function deleteNode(id: string, name: string) {
     if (!confirm(`Delete node “${name}” with all its connectors and wires?`)) return;
     await ed.act(() => api.deleteNode(id));
-    ed.selection = null;
+    ed.selectOnly(null);
   }
 
   async function deleteConnector(id: string, name: string) {
     if (!confirm(`Delete connector “${name}” and all wires on its pins?`)) return;
     await ed.act(() => api.deleteConnector(id));
-    ed.selection = null;
+    ed.selectOnly(null);
   }
 
   async function deleteWire(id: string) {
     await ed.act(() => api.deleteWire(id));
-    ed.selection = null;
+    ed.selectOnly(null);
   }
 
   function setWireColor(id: string, color: string) {
@@ -107,7 +119,16 @@
 
   function selectPinConnector(pinId: string) {
     const r = ed.pinIndex.get(pinId);
-    if (r) ed.selection = { kind: 'connector', id: r.conn.id };
+    if (r) ed.selectOnly({ kind: 'connector', id: r.conn.id });
+  }
+
+  /** Wire pins straight to the OPEN node (intentionally unterminated), without dragging across the canvas. */
+  async function leaveOpen(pinIds: string[]) {
+    const hid = ed.harnessId;
+    if (!hid || !pinIds.length) return;
+    await ed.act(async () => {
+      for (const p of pinIds) await api.createWire(hid, { from_pin: p, to_pin: null });
+    });
   }
 
   function pinPeers(pinId: string): string {
@@ -117,7 +138,32 @@
 </script>
 
 <div class="inspector">
-  {#if node}
+  {#if multiNodes.length > 1}
+    <div class="head">
+      <span class="kind">Nodes</span>
+      <h2>{multiNodes.length} selected</h2>
+    </div>
+    <p class="muted note">Drag any of them to move them together. Ctrl/Shift-click toggles a node; Shift-drag on empty space adds a box of nodes.</p>
+    <div class="sub">
+      {#each multiNodes as n (n.id)}
+        <button class="list-row" onclick={() => ed.selectOnly({ kind: 'node', id: n.id })}>
+          <span class="cn">{n.name}</span>
+          <span class="muted pc">{n.connectors.length} conn</span>
+        </button>
+      {/each}
+    </div>
+    <div class="row-actions">
+      <button class="small" onclick={() => copyNodes(multiNodes.filter((n) => !n.is_open))} title="Copy as JSON (Ctrl+C)">Copy</button>
+      {#if editable}
+        <button class="small" onclick={() => duplicateNodes(multiNodes.filter((n) => !n.is_open))} title="Duplicate (connectors and pin labels, not wires)">Duplicate</button>
+      {/if}
+    </div>
+    {#if editable}
+      <div class="danger-zone">
+        <button class="danger small" onclick={() => deleteNodes(multiNodes)}>Delete {multiNodes.filter((n) => !n.is_open).length} nodes</button>
+      </div>
+    {/if}
+  {:else if node}
     <div class="head">
       <span class="kind">Node</span>
       <h2>{node.name}</h2>
@@ -165,10 +211,27 @@
         </div>
       </div>
 
+      <label class="through-toggle" title="Inline wire-to-wire connector: every pin should have exactly 2 wires, one on each side">
+        <input
+          type="checkbox"
+          checked={node.is_through}
+          disabled={!editable}
+          onchange={(e) => ed.act(() => api.patchNode(node.id, { is_through: (e.currentTarget as HTMLInputElement).checked }))}
+        />
+        Pass-through <span class="faint">(inline connector: 2 wires per pin)</span>
+      </label>
+
+      <div class="row-actions">
+        <button class="small" onclick={() => copyNodes([node])} title="Copy as JSON (Ctrl+C); paste with Ctrl+V in any harness">Copy</button>
+        {#if editable}
+          <button class="small" onclick={() => duplicateNodes([node])} title="Duplicate (connectors and pin labels, not wires)">Duplicate</button>
+        {/if}
+      </div>
+
       <div class="sub">
         <div class="sub-title">Connectors <span class="faint">{node.connectors.length}</span></div>
         {#each node.connectors as c (c.id)}
-          <button class="list-row" onclick={() => (ed.selection = { kind: 'connector', id: c.id })}>
+          <button class="list-row" onclick={() => ed.selectOnly({ kind: 'connector', id: c.id })}>
             <span class="cn">{c.name}</span>
             <span class="faint mono">{c.part_number ?? ''}</span>
             <span class="muted pc">{c.pin_count}p</span>
@@ -198,7 +261,7 @@
     <div class="head">
       <span class="kind">Connector</span>
       <h2>{connRef.node.name}.{c.name}</h2>
-      <button class="ghost small" onclick={() => (ed.selection = { kind: 'node', id: connRef.node.id })}>↑ node</button>
+      <button class="ghost small" onclick={() => ed.selectOnly({ kind: 'node', id: connRef.node.id })}>↑ node</button>
     </div>
     {#if connRef.node.is_open}
       <p class="muted note">This is the OPEN node's connector; it cannot be edited.</p>
@@ -224,8 +287,16 @@
         </label>
       </div>
     {/if}
+    {const unwired = $derived(c.pins.filter((p) => !(ed.wiresByPin.get(p.id)?.length)).map((p) => p.id))}
     <div class="sub">
-      <div class="sub-title">Pins</div>
+      <div class="sub-title pins-title">
+        <span>Pins</span>
+        {#if editable && !connRef.node.is_open && unwired.length}
+          <button class="small" onclick={() => leaveOpen(unwired)} title="Wire every unconnected pin of this connector to OPEN">
+            Leave all {unwired.length} unwired open
+          </button>
+        {/if}
+      </div>
       <div class="pins">
         {#each c.pins as p (p.id)}
           {const sev = $derived(ed.issuePins.get(p.id))}
@@ -243,7 +314,13 @@
               />
             {/if}
             <span class="sev {sev ?? ''}" title={sev ? ed.issues.filter((i) => i.pin_ids.includes(p.id)).map((i) => i.message).join('\n') : ''}></span>
-            <div class="peers faint" title={peers}>{peers ? '→ ' + peers : '—'}</div>
+            {#if !peers && editable && !connRef.node.is_open}
+              <div class="peers">
+                <button class="tiny" onclick={() => leaveOpen([p.id])} title="Add a wire from this pin to the OPEN node">leave open</button>
+              </div>
+            {:else}
+              <div class="peers faint" title={peers}>{peers ? '→ ' + peers : '—'}</div>
+            {/if}
           </div>
         {/each}
       </div>
@@ -519,6 +596,22 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .pins-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .pins-title button {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .tiny {
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 16px;
+  }
   .sev {
     width: 8px;
     height: 8px;
@@ -585,6 +678,16 @@
     display: block;
     font-size: 11px;
     color: var(--faint);
+  }
+  .through-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .row-actions {
+    display: flex;
+    gap: 6px;
   }
   .danger-zone {
     padding-top: 10px;

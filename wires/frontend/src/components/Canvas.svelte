@@ -19,11 +19,11 @@
   const viewBox = $derived(`${ed.view.x} ${ed.view.y} ${vw} ${vh}`);
 
   const visibleNodes = $derived(ed.nodes.filter((n) => ed.visibleNodeIds.has(n.id)));
-  // draw the selected node last so it sits on top
+  // draw selected nodes last so they sit on top
   const orderedNodes = $derived.by(() => {
-    const sel = ed.selection?.kind === 'node' ? ed.selection.id : null;
-    if (!sel) return visibleNodes;
-    return [...visibleNodes.filter((n) => n.id !== sel), ...visibleNodes.filter((n) => n.id === sel)];
+    const sel = ed.selectedNodeIds;
+    if (!sel.size) return visibleNodes;
+    return [...visibleNodes.filter((n) => !sel.has(n.id)), ...visibleNodes.filter((n) => sel.has(n.id))];
   });
   const realNodeCount = $derived(ed.nodes.filter((n) => !n.is_open).length);
 
@@ -56,6 +56,13 @@
     return ed.screenToWorld(e.clientX - r.left, e.clientY - r.top);
   }
 
+  /** Canvas pointer handlers preventDefault (no focus change), so drop focus from inspector inputs
+   *  by hand: commits their edits and lets Ctrl+C / Ctrl+V reach the canvas. */
+  function blurFields() {
+    const a = document.activeElement as HTMLElement | null;
+    if (a && a !== document.body && a.blur) a.blur();
+  }
+
   /** Generic window-level drag helper. */
   function track(onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent) => void) {
     ed.busy = true;
@@ -72,10 +79,18 @@
     window.addEventListener('pointercancel', up);
   }
 
-  // ---------- pan ----------
+  // ---------- pan / box select ----------
+  /** Shift/Ctrl-drag on empty space: rubber-band rectangle in world coords. */
+  let box = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+
   function bgDown(e: PointerEvent) {
     if (e.button !== 0 && e.button !== 1) return;
     e.preventDefault();
+    blurFields();
+    if (e.button === 0 && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+      boxSelect(e);
+      return;
+    }
     const start = { cx: e.clientX, cy: e.clientY, x: ed.view.x, y: ed.view.y };
     let moved = false;
     track(
@@ -89,34 +104,82 @@
         ed.view = { x: start.x - dx / ed.view.k, y: start.y - dy / ed.view.k, k: ed.view.k };
       },
       () => {
-        if (!moved) ed.selection = null;
+        if (!moved) ed.selectOnly(null);
       },
     );
   }
 
-  // ---------- node drag ----------
+  function boxSelect(e: PointerEvent) {
+    const p = toWorld(e);
+    const keep = [...ed.selectedNodeIds];
+    box = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+    track(
+      (ev) => {
+        const q = toWorld(ev);
+        if (box) box = { ...box, x1: q.x, y1: q.y };
+      },
+      () => {
+        const b = box;
+        box = null;
+        if (!b) return;
+        const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1);
+        const y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+        if (x1 - x0 < 3 && y1 - y0 < 3) return; // just a modifier-click on empty space
+        const hit = visibleNodes
+          .filter((n) => {
+            const r = ed.nodeRect(n);
+            return r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0;
+          })
+          .map((n) => n.id);
+        ed.setNodeSelection([...new Set([...keep, ...hit])]);
+      },
+    );
+  }
+
+  // ---------- node drag (moves every selected node together) ----------
   function nodeDown(e: PointerEvent, node: Node) {
     if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
-    ed.selection = { kind: 'node', id: node.id };
+    blurFields();
     ed.autoFit = false;
+    const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+    const wasSelected = ed.selectedNodeIds.has(node.id);
+    if (additive) {
+      ed.toggleNodeSelected(node.id);
+      if (wasSelected) return; // removed from the selection: nothing to drag
+    } else if (!wasSelected) {
+      ed.selectOnly({ kind: 'node', id: node.id });
+    } else {
+      ed.selection = { kind: 'node', id: node.id }; // keep the group, show this one in the inspector
+    }
     if (!editable) return;
-    const start = { cx: e.clientX, cy: e.clientY, x: node.x, y: node.y };
+    const group = ed.nodes.filter((n) => ed.selectedNodeIds.has(n.id));
+    const starts = group.map((n) => ({ n, x: n.x, y: n.y }));
+    const start = { cx: e.clientX, cy: e.clientY };
     let moved = false;
     track(
       (ev) => {
-        const nx = snap(start.x + (ev.clientX - start.cx) / ed.view.k);
-        const ny = snap(start.y + (ev.clientY - start.cy) / ed.view.k);
-        if (nx !== node.x || ny !== node.y) {
-          node.x = nx;
-          node.y = ny;
-          moved = true;
+        const dx = (ev.clientX - start.cx) / ed.view.k;
+        const dy = (ev.clientY - start.cy) / ed.view.k;
+        for (const s of starts) {
+          const nx = snap(s.x + dx);
+          const ny = snap(s.y + dy);
+          if (nx !== s.n.x || ny !== s.n.y) {
+            s.n.x = nx;
+            s.n.y = ny;
+            moved = true;
+          }
         }
       },
       () => {
-        if (!moved) return;
-        api.patchNode(node.id, { x: node.x, y: node.y }).catch((err) => {
+        if (!moved) {
+          // plain click on a member of a group: narrow the selection to it
+          if (!additive && wasSelected && group.length > 1) ed.selectOnly({ kind: 'node', id: node.id });
+          return;
+        }
+        const changed = starts.filter((s) => s.n.x !== s.x || s.n.y !== s.y);
+        Promise.all(changed.map((s) => api.patchNode(s.n.id, { x: s.n.x, y: s.n.y }))).catch((err) => {
           toastError(err);
           ed.reload().catch(() => {});
         });
@@ -131,7 +194,7 @@
     e.preventDefault();
     const ref = ed.pinIndex.get(pinId);
     if (!editable) {
-      if (ref) ed.selection = { kind: 'connector', id: ref.conn.id };
+      if (ref) ed.selectOnly({ kind: 'connector', id: ref.conn.id });
       return;
     }
     const p = toWorld(e);
@@ -152,7 +215,7 @@
         if (pinEl) {
           const to = pinEl.getAttribute('data-pin-id');
           if (!to || to === from) {
-            if (ref) ed.selection = { kind: 'connector', id: ref.conn.id };
+            if (ref) ed.selectOnly({ kind: 'connector', id: ref.conn.id });
             return;
           }
           createWire(harnessId, from, to);
@@ -165,7 +228,7 @@
 
   async function createWire(harnessId: string, from: string, to: string | null) {
     const w = await ed.act(() => api.createWire(harnessId, { from_pin: from, to_pin: to }));
-    if (w && w.id) ed.selection = { kind: 'wire', id: w.id };
+    if (w && w.id) ed.selectOnly({ kind: 'wire', id: w.id });
   }
 
   const draftPath = $derived.by(() => {
@@ -185,7 +248,7 @@
   // ---------- wires ----------
   function selectWire(e: PointerEvent, w: Wire) {
     e.stopPropagation();
-    ed.selection = { kind: 'wire', id: w.id };
+    ed.selectOnly({ kind: 'wire', id: w.id });
   }
 
   function bundleColor(b: DrawBundle): string {
@@ -222,7 +285,11 @@
 </script>
 
 <div class={['canvas', { drafting: !!ed.draft }]} bind:clientWidth={cw} bind:clientHeight={ch}>
-  <svg bind:this={svg} {viewBox} preserveAspectRatio="xMinYMin meet" role="application" aria-label="Harness canvas">
+  <svg
+    bind:this={svg}
+    onpointermove={(e) => (ed.mouseWorld = toWorld(e))}
+    onpointerleave={() => (ed.mouseWorld = null)}
+    {viewBox} preserveAspectRatio="xMinYMin meet" role="application" aria-label="Harness canvas">
     <defs>
       <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
         <circle cx="1" cy="1" r="1" fill="#262d39" />
@@ -311,6 +378,16 @@
 
     {#if draftPath}
       <path class="draft" d={draftPath} />
+    {/if}
+
+    {#if box}
+      <rect
+        class="box"
+        x={Math.min(box.x0, box.x1)}
+        y={Math.min(box.y0, box.y1)}
+        width={Math.abs(box.x1 - box.x0)}
+        height={Math.abs(box.y1 - box.y0)}
+      />
     {/if}
   </svg>
 
@@ -404,6 +481,14 @@
     padding: 16px 20px;
     pointer-events: none;
     line-height: 1.5;
+  }
+  .box {
+    fill: #4c8dff18;
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
   }
   .draft-hint {
     position: absolute;

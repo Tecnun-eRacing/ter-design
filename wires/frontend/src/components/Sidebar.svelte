@@ -4,6 +4,17 @@
   import { snap } from '../lib/geometry';
   import { session } from '../lib/session.svelte';
   import { ed } from '../lib/store.svelte';
+  import { copyText } from '../lib/clipboard';
+  import { AI_PROMPT } from '../lib/nodeJson';
+  import { toast } from '../lib/session.svelte';
+  import ImportNodeDialog from './ImportNodeDialog.svelte';
+
+  let dialog = $state<'import' | 'prompt' | null>(null);
+
+  async function copyPrompt() {
+    if (await copyText(AI_PROMPT)) toast('AI prompt copied: paste it into an AI chat together with a picture of the connector');
+    else dialog = 'prompt';
+  }
 
   const editable = $derived(session.role === 'edit');
   const realNodes = $derived(
@@ -21,7 +32,7 @@
     let i = realNodes.length + 1;
     while (names.has(`Node ${i}`)) i++;
     const n = await ed.act(() => api.createNode(id, { name: `Node ${i}`, x: snap(c.x - 110), y: snap(c.y - 40) }));
-    if (n && n.id) ed.selection = { kind: 'node', id: n.id };
+    if (n && n.id) ed.selectOnly({ kind: 'node', id: n.id });
   }
 
   function toggleAll() {
@@ -67,7 +78,15 @@
   {#if editable}
     <div class="pad">
       <button class="primary add" onclick={addNode}>+ Add node</button>
+      <div class="add-row">
+        <button class="small" onclick={() => (dialog = 'import')} title="Create nodes from pasted JSON">Import node</button>
+        <button class="small" onclick={copyPrompt} title="Copy instructions for an AI to turn a connector picture into node JSON">Copy AI prompt</button>
+      </div>
     </div>
+  {/if}
+
+  {#if dialog}
+    <ImportNodeDialog mode={dialog} onclose={() => (dialog = null)} />
   {/if}
 
   <div class="section">
@@ -87,14 +106,18 @@
       {#each listed as n (n.id)}
         {const issues = $derived(nodeIssueCount(n.id))}
         <div
-          class={['node-row', { sel: ed.selection?.kind === 'node' && ed.selection.id === n.id, dim: !ed.visibleNodeIds.has(n.id), focused: ed.focusNode === n.id }]}
+          class={['node-row', { sel: ed.selectedNodeIds.has(n.id), dim: !ed.visibleNodeIds.has(n.id), focused: ed.focusNode === n.id }]}
         >
           <input type="checkbox" checked={!ed.hidden.has(n.id)} onchange={() => toggleHidden(n.id)} title="Show / hide" />
           <span class="ncolor" style:background={n.color || '#2a3242'}></span>
           <button
             class="nname"
-            onclick={() => {
-              ed.selection = { kind: 'node', id: n.id };
+            onclick={(e) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey) {
+                ed.toggleNodeSelected(n.id);
+                return;
+              }
+              ed.selectOnly({ kind: 'node', id: n.id });
               ed.tab = 'canvas';
               ed.focusNodeOnCanvas(n.id);
             }}
@@ -180,6 +203,15 @@
   }
   .add {
     width: 100%;
+    justify-content: center;
+  }
+  .add-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .add-row button {
+    flex: 1;
     justify-content: center;
   }
   .section {
