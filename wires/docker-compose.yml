@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wires
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wires}
+      POSTGRES_DB: wires
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wires -d wires"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://wires:${POSTGRES_PASSWORD:-wires}@db:5432/wires
+      READ_PASSWORD: ${READ_PASSWORD:-hola}
+      EDIT_PASSWORD: ${EDIT_PASSWORD:-holahola}
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8080"
+    # Uncomment to reach the app directly (no SSL) on http://localhost:8080
+    # ports:
+    #   - "127.0.0.1:8080:8080"
+
+  ssl:
+    image: valian/docker-nginx-auto-ssl
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ALLOWED_DOMAINS: ${DOMAIN:?set DOMAIN in .env}
+      SITES: ${DOMAIN}=app:8080
+    volumes:
+      - ssl_data:/etc/resty-auto-ssl
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  ssl_data:

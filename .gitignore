@@ -4,3 +4,7 @@ book/**/book
 **/*.lock
 
 **/venv
+
+**/node_modules
+**/dist
+.env
