@@ -74,14 +74,24 @@ BO_ 776 bootloader_reserved_6: 8 Bootloader
 
 BO_ 16 TerStatus: 8 Ecu
 
-BO_ 512 AmsStatus: 8 Ams
+BO_ 512 AmsStatus: 1 Ams
  SG_ ams : 0|1@1+ (1,0) [0|0] "" Vector__XXX
  SG_ imd : 1|1@1+ (1,0) [0|0] "" Vector__XXX
  SG_ state : 2|2@1+ (1,0) [0|0] "" Vector__XXX
  SG_ contactor_pos : 4|1@1+ (1,0) [0|0] "" Vector__XXX
  SG_ contactor_pos_fb : 5|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ SDC : 6|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ is_balancing : 7|1@1+ (1,0) [0|0] "" Vector__XXX
 
-VAL_ 1 cmd 0 "Beep" 1 "Precharge" 2 "Drive" 3 "EbsBrake" 4 "AmsActivate" 5 "AmsCharge" ;
+BO_ 513 AmsChargeReq: 5 Vector__XXX
+ SG_ Volts : 0|16@1+ (0.1,0) [0|6553.5] "V" Vector__XXX
+ SG_ Amps : 16|16@1+ (0.1,0) [0|6553.5] "A" Vector__XXX
+ SG_ enable : 32|1@1+ (1,0) [0|0] "" Vector__XXX
+
+CM_ BO_ 1 "Todos los comandos a los que puede responder el Ter, la intencion es que si no lo gestiona la ECU, vaya prefijado el nombre del mensaje con quien lo gestiona";
+CM_ BO_ 512 "El AMS reporta su estado";
+CM_ BO_ 513 "El AMS pide al cargador una configuracion especifica para cargarse";
+VAL_ 1 cmd 0 "Beep" 1 "Precharge" 2 "Drive" 3 "EbsBrake" 4 "AmsActivate" 5 "AmsCharge" 6 "AmsOff" ;
 VAL_ 0 command_specifier 1 "StartNode" ;
 VAL_ 0 id 0 "All" ;
 VAL_ 256 status_brake_1 0 "Off" 1 "Ready" 2 "Activated" ;
