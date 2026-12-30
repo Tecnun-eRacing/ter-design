@@ -37,28 +37,28 @@ BS_:
 BU_: Asb Bootloader Ecu Ams
 
 BO_ 1 Command: 1 Vector__XXX
- SG_ cmd M : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ command_cmd M : 0|8@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 0 NmtNodeControl: 2 Vector__XXX
- SG_ command_specifier : 0|8@1+ (1,0) [0|0] "" Vector__XXX
- SG_ id : 8|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ nmt_command_specifier : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ nmt_node_id : 8|8@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 2 Ack: 1 Vector__XXX
- SG_ cmd : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ack_cmd : 0|8@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 256 AsbStatus: 1 Asb
- SG_ status_brake_1 : 0|2@1+ (1,0) [0|0] "" Vector__XXX
- SG_ status_brake_2 : 2|2@1+ (1,0) [0|0] "" Vector__XXX
- SG_ brake_1_air : 4|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ brake_1_oil : 5|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ brake_2_air : 6|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ brake_2_oil : 7|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ asb_status_brake_1 : 0|2@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ asb_status_brake_2 : 2|2@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ asb_brake_1_air : 4|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ asb_brake_1_oil : 5|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ asb_brake_2_air : 6|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ asb_brake_2_oil : 7|1@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 3 Faults: 8 Ecu
 
 BO_ 4 SetFault: 1 Vector__XXX
- SG_ fault : 0|6@1+ (1,0) [0|0] "" Vector__XXX
- SG_ value : 6|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ set_fault_id : 0|6@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ set_fault_value : 6|1@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 771 bootloader_reserved_1: 8 Bootloader
 
@@ -75,233 +75,227 @@ BO_ 776 bootloader_reserved_6: 8 Bootloader
 BO_ 16 TerStatus: 8 Ecu
 
 BO_ 513 AmsStatus: 2 Ams
- SG_ ams : 0|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ imd : 1|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ sdc : 2|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ is_balancing : 3|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ state : 4|2@1+ (1,0) [0|0] "" Vector__XXX
- SG_ contactor_pos : 6|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ contactor_pos_fb : 7|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ contactor_neg : 8|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ contactor_neg_fb : 9|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ contactor_prech : 10|1@1+ (1,0) [0|0] "" Vector__XXX
- SG_ contactor_prech_fb : 11|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_ams : 0|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_imd : 1|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_sdc : 2|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_is_balancing : 3|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_state : 4|2@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 514 AmsChargeReq: 5 Ams
- SG_ volts : 0|16@1+ (0.1,0) [0|6553.5] "V" Vector__XXX
- SG_ amps : 16|16@1+ (0.1,0) [0|6553.5] "A" Vector__XXX
- SG_ enable : 32|1@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_charge_volts : 0|16@1+ (0.1,0) [0|6553.5] "V" Vector__XXX
+ SG_ ams_charge_amps : 16|16@1+ (0.1,0) [0|6553.5] "A" Vector__XXX
+ SG_ ams_charge_enable : 32|1@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 512 AmsRequest: 1 Vector__XXX
- SG_ state : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_requested_state : 0|8@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 515 AmsVoltages: 7 Ams
- SG_ idx M : 0|8@1+ (1,0) [0|0] "" Vector__XXX
- SG_ cell_1 m0 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_2 m0 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_3 m0 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_4 m0 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_5 m1 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_6 m1 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_7 m1 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_8 m1 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_9 m2 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_10 m2 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_11 m2 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_12 m2 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_13 m3 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_14 m3 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_15 m3 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_16 m3 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_17 m4 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_18 m4 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_19 m4 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_20 m4 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_21 m5 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_22 m5 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_23 m5 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_24 m5 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_25 m6 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_26 m6 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_27 m6 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_28 m6 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_29 m7 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_30 m7 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_31 m7 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_32 m7 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_33 m8 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_34 m8 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_35 m8 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_36 m8 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_37 m9 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_38 m9 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_39 m9 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_40 m9 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_41 m10 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_42 m10 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_43 m10 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_44 m10 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_45 m11 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_46 m11 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_47 m11 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_48 m11 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_49 m12 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_50 m12 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_51 m12 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_52 m12 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_53 m13 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_54 m13 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_55 m13 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_56 m13 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_57 m14 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_58 m14 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_59 m14 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_60 m14 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_61 m15 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_62 m15 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_63 m15 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_64 m15 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_65 m16 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_66 m16 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_67 m16 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_68 m16 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_69 m17 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_70 m17 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_71 m17 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_72 m17 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_73 m18 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_74 m18 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_75 m18 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_76 m18 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_77 m19 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_78 m19 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_79 m19 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_80 m19 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_81 m20 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_82 m20 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_83 m20 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_84 m20 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_85 m21 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_86 m21 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_87 m21 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_88 m21 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_89 m22 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_90 m22 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_91 m22 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_92 m22 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_93 m23 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_94 m23 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_95 m23 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_96 m23 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_97 m24 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_98 m24 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_99 m24 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_100 m24 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_101 m25 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_102 m25 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_103 m25 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_104 m25 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_105 m26 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_106 m26 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_107 m26 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_108 m26 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_109 m27 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_110 m27 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_111 m27 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_112 m27 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_113 m28 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_114 m28 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_115 m28 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_116 m28 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_117 m29 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_118 m29 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_119 m29 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_120 m29 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_121 m30 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_122 m30 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_123 m30 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_124 m30 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_125 m31 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_126 m31 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_127 m31 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ cell_128 m31 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_voltages_idx M : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_cell_1 m0 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_2 m0 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_3 m0 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_4 m0 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_5 m1 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_6 m1 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_7 m1 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_8 m1 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_9 m2 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_10 m2 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_11 m2 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_12 m2 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_13 m3 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_14 m3 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_15 m3 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_16 m3 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_17 m4 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_18 m4 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_19 m4 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_20 m4 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_21 m5 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_22 m5 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_23 m5 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_24 m5 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_25 m6 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_26 m6 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_27 m6 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_28 m6 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_29 m7 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_30 m7 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_31 m7 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_32 m7 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_33 m8 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_34 m8 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_35 m8 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_36 m8 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_37 m9 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_38 m9 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_39 m9 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_40 m9 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_41 m10 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_42 m10 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_43 m10 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_44 m10 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_45 m11 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_46 m11 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_47 m11 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_48 m11 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_49 m12 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_50 m12 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_51 m12 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_52 m12 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_53 m13 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_54 m13 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_55 m13 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_56 m13 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_57 m14 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_58 m14 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_59 m14 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_60 m14 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_61 m15 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_62 m15 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_63 m15 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_64 m15 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_65 m16 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_66 m16 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_67 m16 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_68 m16 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_69 m17 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_70 m17 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_71 m17 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_72 m17 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_73 m18 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_74 m18 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_75 m18 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_76 m18 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_77 m19 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_78 m19 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_79 m19 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_80 m19 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_81 m20 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_82 m20 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_83 m20 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_84 m20 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_85 m21 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_86 m21 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_87 m21 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_88 m21 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_89 m22 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_90 m22 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_91 m22 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_92 m22 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_93 m23 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_94 m23 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_95 m23 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_96 m23 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_97 m24 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_98 m24 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_99 m24 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_100 m24 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_101 m25 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_102 m25 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_103 m25 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_104 m25 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_105 m26 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_106 m26 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_107 m26 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_108 m26 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_109 m27 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_110 m27 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_111 m27 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_112 m27 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_113 m28 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_114 m28 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_115 m28 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_116 m28 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_117 m29 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_118 m29 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_119 m29 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_120 m29 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_121 m30 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_122 m30 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_123 m30 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_124 m30 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_125 m31 : 8|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_126 m31 : 20|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_127 m31 : 32|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_cell_128 m31 : 44|12@1+ (1,500) [500|4595] "mV" Vector__XXX
 
 BO_ 516 AmsTemps: 7 Ams
- SG_ idx M : 0|8@1+ (1,0) [0|0] "" Vector__XXX
- SG_ temp_1 m0 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_2 m0 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_3 m0 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_4 m0 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_5 m0 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_6 m0 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_7 m0 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_8 m0 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_9 m1 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_10 m1 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_11 m1 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_12 m1 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_13 m1 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_14 m1 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_15 m1 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_16 m1 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_17 m2 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_18 m2 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_19 m2 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_20 m2 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_21 m2 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_22 m2 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_23 m2 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_24 m2 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_25 m3 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_26 m3 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_27 m3 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_28 m3 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_29 m3 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_30 m3 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_31 m3 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_32 m3 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_33 m4 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_34 m4 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_35 m4 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_36 m4 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_37 m4 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_38 m4 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_39 m4 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_40 m4 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_41 m5 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_42 m5 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_43 m5 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_44 m5 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_45 m5 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_46 m5 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_47 m5 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
- SG_ temp_48 m5 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temps_idx M : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ams_temp_1 m0 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_2 m0 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_3 m0 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_4 m0 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_5 m0 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_6 m0 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_7 m0 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_8 m0 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_9 m1 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_10 m1 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_11 m1 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_12 m1 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_13 m1 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_14 m1 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_15 m1 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_16 m1 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_17 m2 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_18 m2 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_19 m2 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_20 m2 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_21 m2 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_22 m2 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_23 m2 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_24 m2 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_25 m3 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_26 m3 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_27 m3 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_28 m3 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_29 m3 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_30 m3 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_31 m3 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_32 m3 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_33 m4 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_34 m4 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_35 m4 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_36 m4 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_37 m4 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_38 m4 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_39 m4 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_40 m4 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_41 m5 : 8|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_42 m5 : 14|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_43 m5 : 20|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_44 m5 : 26|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_45 m5 : 32|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_46 m5 : 38|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_47 m5 : 44|6@1+ (1,5) [5|68] "C" Vector__XXX
+ SG_ ams_temp_48 m5 : 50|6@1+ (1,5) [5|68] "C" Vector__XXX
 
 BO_ 517 AmsTempsSummary: 4 Ams
- SG_ max_temp : 0|8@1+ (1,0) [0|255] "C" Vector__XXX
- SG_ min_temp : 8|8@1+ (1,0) [0|255] "C" Vector__XXX
- SG_ delta_temp : 16|8@1+ (0.1,0) [0|25.5] "C" Vector__XXX
- SG_ avg_temp : 24|8@1+ (1,0) [0|255] "C" Vector__XXX
+ SG_ ams_max_cell_temp : 0|8@1+ (1,0) [0|255] "C" Vector__XXX
+ SG_ ams_min_cell_temp : 8|8@1+ (1,0) [0|255] "C" Vector__XXX
+ SG_ ams_delta_cell_temp : 16|8@1+ (0.1,0) [0|25.5] "C" Vector__XXX
+ SG_ ams_avg_cell_temp : 24|8@1+ (1,0) [0|255] "C" Vector__XXX
 
 BO_ 518 AmsVoltagesSummary: 6 Ams
- SG_ max_voltage : 0|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ min_voltage : 12|12@1+ (1,500) [500|4595] "mV" Vector__XXX
- SG_ delta_voltage : 24|12@1+ (1,0) [0|4095] "mV" Vector__XXX
- SG_ avg_voltage : 36|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_max_cell_voltage : 0|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_min_cell_voltage : 12|12@1+ (1,500) [500|4595] "mV" Vector__XXX
+ SG_ ams_delta_cell_voltage : 24|12@1+ (1,0) [0|4095] "mV" Vector__XXX
+ SG_ ams_avg_cell_voltage : 36|12@1+ (1,500) [500|4595] "mV" Vector__XXX
 
 BO_ 519 AmsHVSummary: 4 Ams
- SG_ bat_voltage : 0|10@1+ (1,0) [0|1023] "V" Vector__XXX
- SG_ car_voltage : 10|10@1+ (1,0) [0|1023] "V" Vector__XXX
- SG_ current : 20|10@1- (1,0) [-512|511] "A" Vector__XXX
+ SG_ ams_bat_voltage : 0|10@1+ (1,0) [0|1023] "V" Vector__XXX
+ SG_ ams_car_voltage : 10|10@1+ (1,0) [0|1023] "V" Vector__XXX
+ SG_ ams_hv_current : 20|10@1- (1,0) [-512|511] "A" Vector__XXX
 
 CM_ BO_ 1 "Todos los comandos a los que puede responder el Ter, la intencion es que si no lo gestiona la ECU, vaya prefijado el nombre del mensaje con quien lo gestiona";
 CM_ BO_ 513 "El AMS reporta su estado";
 CM_ BO_ 514 "El AMS pide al cargador una configuracion especifica para cargarse";
-VAL_ 1 cmd 0 "Beep" 1 "Precharge" 2 "Drive" 3 "EbsBrake" 4 "AmsActivate" 5 "AmsCharge" 6 "AmsOff" ;
-VAL_ 0 command_specifier 1 "StartNode" ;
-VAL_ 0 id 0 "All" ;
-VAL_ 256 status_brake_1 0 "Off" 1 "Ready" 2 "Activated" ;
-VAL_ 256 status_brake_2 0 "Off" 1 "Ready" 2 "Activated" ;
-VAL_ 4 value 0 "Reset" 1 "Set" ;
-VAL_ 513 state 0 "Off" 1 "Prech" 2 "Charging" 3 "Active" ;
-VAL_ 512 state 0 "Off" 1 "Active" 2 "Charge" ;
+VAL_ 1 command_cmd 0 "Beep" 1 "Precharge" 2 "Drive" 3 "EbsBrake" 4 "AmsActivate" 5 "AmsCharge" 6 "AmsOff" ;
+VAL_ 0 nmt_command_specifier 1 "StartNode" ;
+VAL_ 0 nmt_node_id 0 "All" ;
+VAL_ 256 asb_status_brake_1 0 "Off" 1 "Ready" 2 "Activated" ;
+VAL_ 256 asb_status_brake_2 0 "Off" 1 "Ready" 2 "Activated" ;
+VAL_ 4 set_fault_value 0 "Reset" 1 "Set" ;
+VAL_ 513 ams_state 0 "Off" 1 "Prech" 2 "Charging" 3 "Active" ;
+VAL_ 512 ams_requested_state 0 "Off" 1 "Active" 2 "Charge" ;
